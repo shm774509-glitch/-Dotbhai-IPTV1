@@ -1,0 +1,68 @@
+name: Dotbhai IPTV IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Create Xcode Project
+        run: |
+          cat > project.yml <<'EOF'
+          name: DotbhaiIPTV
+          options:
+            bundleIdPrefix: com.dotbhai
+          targets:
+            DotbhaiIPTV:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources:
+                - ContentView.swift
+                - DotbhaiIPTVApp.swift
+                - DualStreamPlayer.swift
+                - IPTVModels.swift
+                - XtreamService.swift
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.dotbhai.iptv
+                  SWIFT_VERSION: 5.0
+                  TARGETED_DEVICE_FAMILY: "1,2"
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+          EOF
+
+          xcodegen generate
+
+      - name: Build IPA
+        run: |
+          xcodebuild \
+            -project DotbhaiIPTV.xcodeproj \
+            -scheme DotbhaiIPTV \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+          mkdir -p Payload
+
+          cp -R build/Build/Products/Release-iphoneos/DotbhaiIPTV.app Payload/
+
+          zip -r DotbhaiIPTV.ipa Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: DotbhaiIPTV-IPA
+          path: DotbhaiIPTV.ipa

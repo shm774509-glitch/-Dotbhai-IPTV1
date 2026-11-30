@@ -149,7 +149,9 @@ struct ContentView: View {
             HStack {
                 Text("مستوى الصوت")
                 Slider(value: $volume, in: 0...1)
-                    .onChange(of: volume) { _, value in player.setVolume(Float(value)) }
+                    .onChange(of: volume) { value in
+    player.setVolume(Float(value))
+}
                 Text("\(Int(volume * 100))%").monospacedDigit()
             }
             HStack {
